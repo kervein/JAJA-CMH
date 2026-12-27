@@ -1,0 +1,875 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover">
+
+    <title>Catch My Heart</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Gaegu:wght@700&display=swap"
+          rel="stylesheet">
+
+    <style>
+        /* =================================
+           1. GENERAL PAGE DESIGN
+        ================================= */
+
+        :root {
+            --ink: #4a2545;
+            --paper: #fff8fb;
+            --rose: #e8467c;
+            --background-a: #ffd6e5;
+            --background-b: #d9d2ff;
+
+            box-sizing: border-box;
+        }
+
+        * {
+            box-sizing: inherit;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            background: linear-gradient(
+                var(--background-b),
+                var(--background-a)
+            );
+
+            color: var(--ink);
+            font-family: 'Fredoka', sans-serif;
+
+            overflow: hidden;
+            touch-action: none;
+            user-select: none;
+        }
+
+
+        /* =================================
+           2. GAME CONTAINER
+        ================================= */
+
+        #game {
+            position: relative;
+
+            width: 100%;
+            max-width: 480px;
+            height: 100%;
+
+            margin: auto;
+            overflow: hidden;
+        }
+
+
+        /* =================================
+           3. SCORE DISPLAY
+        ================================= */
+
+        #score {
+            position: absolute;
+            top: 12px;
+
+            width: 100%;
+
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+
+
+        /* =================================
+           4. FALLING OBJECTS AND JAR
+        ================================= */
+
+        .item {
+            position: absolute;
+            top: 0;
+            left: 0;
+
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        #jar {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+
+            font-size: 4.5rem;
+            line-height: 1;
+        }
+
+
+        /* =================================
+           5. GAME CARDS
+        ================================= */
+
+        .card {
+            position: absolute;
+
+            top: 50%;
+            left: 20px;
+            right: 20px;
+
+            transform: translateY(-50%);
+
+            background: var(--paper);
+
+            border-radius: 28px;
+            padding: 28px 22px;
+
+            text-align: center;
+
+            z-index: 2;
+
+            max-height: 85%;
+            overflow: auto;
+
+            touch-action: pan-y;
+        }
+
+        h1 {
+            font-family: 'Gaegu', cursive;
+            font-size: 2.6rem;
+
+            margin: 0 0 8px;
+        }
+
+        p {
+            line-height: 1.6;
+            margin: 8px 0 20px;
+        }
+
+        #letter {
+            font-family: 'Gaegu', cursive;
+            font-size: 1.5rem;
+        }
+
+
+        /* =================================
+           6. BUTTON DESIGN
+        ================================= */
+
+        button {
+            background: var(--rose);
+            color: white;
+
+            border: none;
+            border-radius: 99px;
+
+            padding: 13px 26px;
+            margin: 5px;
+
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 600;
+
+            cursor: pointer;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+
+        /* =================================
+           7. DATE PLAN DESIGN
+        ================================= */
+
+        #plan {
+            text-align: left;
+        }
+
+        #plan dt {
+            color: var(--rose);
+            font-weight: 600;
+        }
+
+        #plan dd {
+            margin: 0 0 10px;
+
+            line-height: 1.5;
+            white-space: pre-line;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- =================================
+         8. MAIN GAME STRUCTURE
+    ================================= -->
+
+    <main id="game">
+
+        <!-- Score -->
+        <div id="score"></div>
+
+        <!-- Player's Jar -->
+        <div id="jar">🫙</div>
+
+
+        <!-- START SCREEN -->
+        <div class="card" id="start">
+
+            <h1>Catch my heart</h1>
+
+            <p>
+                Slide the jar to collect (20) hearts. 💍 pulls hearts
+                to your jar, 💌 starts a heart shower, and rain clouds
+                take (2) away.
+
+                There's something waiting for you at the end.
+            </p>
+
+            <button id="play">Start catching</button>
+
+        </div>
+
+
+        <!-- WIN SCREEN -->
+        <div class="card" id="win" hidden>
+
+            <h1>You got it all, darling 💗</h1>
+
+            <p id="letter"></p>
+
+            <div id="answers">
+                <button id="yes">Yes!</button>
+                <button id="also">No</button>
+            </div>
+
+            <!-- Date Details -->
+            <dl id="plan" hidden>
+
+                <dt>Where</dt>
+                <dd id="d1"></dd>
+
+                <dt>When</dt>
+                <dd id="d2"></dd>
+
+                <dt>Time</dt>
+                <dd id="d3"></dd>
+
+                <dt>Dress code</dt>
+                <dd id="d4"></dd>
+
+                <dt>Agenda</dt>
+                <dd id="d5"></dd>
+
+            </dl>
+
+        </div>
+
+
+        <!-- REASON SCREEN -->
+        <div class="card" id="note" hidden>
+
+            <p id="reason"
+               style="font: 700 1.7rem 'Gaegu', cursive;">
+            </p>
+
+            <button id="more">Keep catching</button>
+
+        </div>
+
+    </main>
+
+
+    <!-- =================================
+         9. JAVASCRIPT GAME SETTINGS
+    ================================= -->
+
+    <script>
+
+        // ---------------------------------
+        // PERSONALIZED GAME INFORMATION
+        // ---------------------------------
+
+        const HER_NAME = "my babeuh";
+
+        const MESSAGE =
+            "You can stop catching now. My heart is already yours. Will you go on a healthy anniversary date with me?";
+
+        const AFTER =
+            "Yipieee! Here's our date. 🥰";
+
+
+        // ---------------------------------
+        // DATE INFORMATION
+        // ---------------------------------
+
+        const DATE = [
+            "Ayala Triangle (Makati)",
+            "January 10, 2027 (Sunday)",
+            "5:00 AM",
+            "Running clothes / Book date",
+            "1. I pick you up\n" +
+            "2. Eat/coffee around Ayala\n" +
+            "3. Coffee shop, your choice baby!"
+        ];
+
+
+        // ---------------------------------
+        // REASONS SHOWN DURING THE GAME
+        // ---------------------------------
+
+        const REASONS = [
+            "Reason 1: you love me even when I'm in my nerd szn.",
+            "Reason 2: you make ordinary days feel special.",
+            "Reason 3: you're my favorite hooman to talk to."
+        ];
+
+
+        // ---------------------------------
+        // GAME VARIABLES
+        // ---------------------------------
+
+        let score = 0;
+
+        let playerPosition = 0.5;
+
+        let items = [];
+
+        let isPlaying = false;
+
+        let lastFrame = 0;
+
+        let spawnTimer = 0;
+
+        let heartShower = 0;
+
+        let magnetTime = 0;
+
+        let reasonsShown = 0;
+
+
+        // ---------------------------------
+        // GET HTML ELEMENTS
+        // ---------------------------------
+
+        const game = document.getElementById("game");
+        const jar = document.getElementById("jar");
+
+        const scoreDisplay = document.getElementById("score");
+
+
+        // ---------------------------------
+        // HELPER FUNCTIONS
+        // ---------------------------------
+
+        // Get an element using its ID.
+        function getElement(id) {
+            return document.getElementById(id);
+        }
+
+
+        // Keep a value between 0 and 1.
+        function clamp(value) {
+            return Math.max(0, Math.min(1, value));
+        }
+
+
+        // Update the score display.
+        function updateScore() {
+            scoreDisplay.textContent = "💗 " + score + " / 20";
+        }
+
+
+        // Update the jar's horizontal position.
+        function updateJarPosition() {
+
+            const availableWidth =
+                game.clientWidth - jar.offsetWidth;
+
+            jar.style.transform =
+                `translateX(${playerPosition * availableWidth}px)`;
+        }
+
+
+        // Remove all falling objects.
+        function clearItems() {
+
+            items.forEach(item => item.element.remove());
+
+            items = [];
+        }
+
+
+        // ---------------------------------
+        // PLAYER MOVEMENT
+        // ---------------------------------
+
+        // Move the jar based on pointer position.
+        function moveJar(event) {
+
+            const gameArea = game.getBoundingClientRect();
+
+            playerPosition = clamp(
+                (event.clientX - gameArea.left - jar.offsetWidth / 2) /
+                (gameArea.width - jar.offsetWidth)
+            );
+
+            updateJarPosition();
+        }
+
+
+        // Mouse and touchscreen controls.
+        window.addEventListener("pointermove", moveJar);
+        window.addEventListener("pointerdown", moveJar);
+
+
+        // Keyboard controls.
+        window.addEventListener("keydown", function(event) {
+
+            if (event.key === "ArrowLeft") {
+                playerPosition = clamp(playerPosition - 0.08);
+            }
+
+            if (event.key === "ArrowRight") {
+                playerPosition = clamp(playerPosition + 0.08);
+            }
+
+            updateJarPosition();
+
+        });
+
+
+        // ---------------------------------
+        // CREATE FALLING OBJECTS
+        // ---------------------------------
+
+        function spawnItem() {
+
+            const element = document.createElement("div");
+
+            const randomNumber = Math.random();
+
+            // Determine the type of falling object.
+            const isCloud =
+                heartShower <= 0 && randomNumber < 0.22;
+
+            const isRing =
+                randomNumber > 0.94;
+
+            const isLetter =
+                heartShower <= 0 &&
+                randomNumber > 0.86 &&
+                !isRing;
+
+
+            // Select the object's appearance.
+            element.className = "item";
+
+            if (isCloud) {
+                element.textContent = "🌧️";
+            }
+            else if (isRing) {
+                element.textContent = "💍";
+            }
+            else if (isLetter) {
+                element.textContent = "💌";
+            }
+            else {
+                const hearts = ["💗", "💖", "💘", "💕"];
+
+                element.textContent =
+                    hearts[Math.floor(Math.random() * hearts.length)];
+            }
+
+
+            // Add the object to the game.
+            game.appendChild(element);
+
+
+            // Store its information.
+            items.push({
+
+                element: element,
+
+                isCloud: isCloud,
+                isRing: isRing,
+                isLetter: isLetter,
+
+                x: Math.random() * (game.clientWidth - 45),
+
+                y: -40,
+
+                speed:
+                    150 + Math.random() * 90 + score * 4
+
+            });
+
+        }
+
+
+        // ---------------------------------
+        // CHECK COLLISION
+        // ---------------------------------
+
+        function checkCollision(item, jarRect) {
+
+            const itemRect = item.element.getBoundingClientRect();
+
+            return (
+
+                itemRect.bottom > jarRect.top + 15 &&
+                itemRect.top < jarRect.bottom - 20 &&
+                itemRect.right > jarRect.left + 5 &&
+                itemRect.left < jarRect.right - 5
+
+            );
+
+        }
+
+
+        // ---------------------------------
+        // HANDLE COLLECTED OBJECTS
+        // ---------------------------------
+
+        function collectItem(item) {
+
+            // Rain clouds reduce the score.
+            if (item.isCloud) {
+                score = Math.max(0, score - 2);
+            }
+
+            // Hearts increase the score.
+            else {
+                score++;
+            }
+
+
+            // Rings activate the magnetic effect.
+            if (item.isRing) {
+                magnetTime = 5;
+            }
+
+
+            // Letters activate the heart shower.
+            if (item.isLetter) {
+                heartShower = 4;
+            }
+
+
+            updateScore();
+
+        }
+
+
+        // ---------------------------------
+        // UPDATE FALLING OBJECTS
+        // ---------------------------------
+
+        function updateItems(deltaTime) {
+
+            const jarRect = jar.getBoundingClientRect();
+
+            const gameRect = game.getBoundingClientRect();
+
+
+            items = items.filter(item => {
+
+                // Move the object downward.
+                item.y += item.speed * deltaTime;
+
+
+                // Magnetic effect: attract objects to the jar.
+                if (magnetTime > 0 && !item.isCloud) {
+
+                    const jarCenter =
+                        jarRect.left - gameRect.left +
+                        jarRect.width / 2 - 18;
+
+                    item.x +=
+                        (jarCenter - item.x) * deltaTime * 4;
+
+                }
+
+
+                // Update object position.
+                item.element.style.transform =
+                    `translate(${item.x}px, ${item.y}px)`;
+
+
+                // Check if the jar catches the object.
+                if (checkCollision(item, jarRect)) {
+
+                    collectItem(item);
+
+                    item.element.remove();
+
+                    return false;
+                }
+
+
+                // Remove objects that leave the screen.
+                if (item.y > game.clientHeight) {
+
+                    item.element.remove();
+
+                    return false;
+                }
+
+
+                // Keep objects that are still falling.
+                return true;
+
+            });
+
+        }
+
+
+        // ---------------------------------
+        // SHOW PERSONAL REASONS
+        // ---------------------------------
+
+        function showReason() {
+
+            if (
+                reasonsShown < REASONS.length &&
+                score >= (reasonsShown + 1) * 5
+            ) {
+
+                isPlaying = false;
+
+                clearItems();
+
+                getElement("reason").textContent =
+                    REASONS[reasonsShown];
+
+                reasonsShown++;
+
+                getElement("note").hidden = false;
+
+                return true;
+            }
+
+            return false;
+
+        }
+
+
+        // ---------------------------------
+        // SHOW FINAL LOVE LETTER
+        // ---------------------------------
+
+        function showFinalMessage() {
+
+            isPlaying = false;
+
+            clearItems();
+
+            getElement("letter").textContent =
+                "Dear " + HER_NAME + ", " + MESSAGE;
+
+            getElement("win").hidden = false;
+
+        }
+
+
+        // ---------------------------------
+        // MAIN GAME LOOP
+        // ---------------------------------
+
+        function gameLoop(currentTime) {
+
+            if (!isPlaying) {
+                return;
+            }
+
+
+            // Calculate time between frames.
+            const deltaTime = Math.min(
+                (currentTime - lastFrame) / 1000,
+                0.05
+            );
+
+            lastFrame = currentTime;
+
+
+            // Update special ability timers.
+            heartShower -= deltaTime;
+
+            magnetTime -= deltaTime;
+
+
+            // Spawn new falling objects.
+            spawnTimer -= deltaTime;
+
+            if (spawnTimer <= 0) {
+
+                spawnItem();
+
+                spawnTimer =
+                    heartShower > 0 ? 0.2 : 0.65;
+
+            }
+
+
+            // Update all falling objects.
+            updateItems(deltaTime);
+
+
+            // Check if the player has collected 20 hearts.
+            if (score >= 20) {
+
+                showFinalMessage();
+
+                return;
+            }
+
+
+            // Check if a personal reason should appear.
+            if (showReason()) {
+                return;
+            }
+
+
+            // Continue the game.
+            requestAnimationFrame(gameLoop);
+
+        }
+
+
+        // ---------------------------------
+        // START THE GAME
+        // ---------------------------------
+
+        function startGame() {
+
+            getElement("start").hidden = true;
+
+            isPlaying = true;
+
+            spawnTimer = 0;
+
+            lastFrame = performance.now();
+
+            requestAnimationFrame(gameLoop);
+
+        }
+
+
+        // ---------------------------------
+        // CONTINUE THE GAME
+        // ---------------------------------
+
+        function continueGame() {
+
+            getElement("note").hidden = true;
+
+            isPlaying = true;
+
+            lastFrame = performance.now();
+
+            requestAnimationFrame(gameLoop);
+
+        }
+
+
+        // ---------------------------------
+        // YES BUTTON
+        // ---------------------------------
+
+        function acceptDate() {
+
+            // Change the message.
+            getElement("letter").textContent = AFTER;
+
+            // Hide the answer buttons.
+            getElement("answers").hidden = true;
+
+
+            // Display date information.
+            DATE.forEach(function(detail, index) {
+
+                getElement("d" + (index + 1)).textContent =
+                    detail;
+
+            });
+
+
+            getElement("plan").hidden = false;
+
+        }
+
+
+        // ---------------------------------
+        // NO BUTTON
+        // ---------------------------------
+
+        function dodgeButton(event) {
+
+            event.preventDefault();
+
+            const noButton = getElement("also");
+            const yesButton = getElement("yes");
+
+
+            // Make the NO button move.
+            noButton.style.cssText = `
+                position: relative;
+                left: ${Math.random() * 160 - 80}px;
+                top: ${Math.random() * 100 - 30}px;
+            `;
+
+
+            // Gradually increase the YES button size.
+            yesButton.style.fontSize =
+                (parseFloat(getComputedStyle(yesButton).fontSize) + 2)
+                + "px";
+
+        }
+
+
+        // ---------------------------------
+        // BUTTON EVENT LISTENERS
+        // ---------------------------------
+
+        getElement("play").addEventListener(
+            "click",
+            startGame
+        );
+
+        getElement("more").addEventListener(
+            "click",
+            continueGame
+        );
+
+        getElement("yes").addEventListener(
+            "click",
+            acceptDate
+        );
+
+        getElement("also").addEventListener(
+            "pointerenter",
+            dodgeButton
+        );
+
+        getElement("also").addEventListener(
+            "click",
+            dodgeButton
+        );
+
+
+        // ---------------------------------
+        // INITIALIZE GAME
+        // ---------------------------------
+
+        updateScore();
+
+        updateJarPosition();
+
+    </script>
+
+</body>
+</html>
